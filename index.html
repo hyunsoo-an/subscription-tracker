@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">PERSONAL FINANCE</div>
+        <h1>Subscription Tracker</h1>
+        <p class="subtitle">See where your recurring money is going.</p>
+      </div>
+      <button id="addTopBtn" class="primary-btn">＋ Add subscription</button>
+    </header>
+
+    <main>
+      <section class="stats-grid">
+        <article class="stat-card">
+          <span>Monthly spending</span>
+          <strong id="monthlyTotal">$0.00</strong>
+          <small>Estimated recurring cost</small>
+        </article>
+        <article class="stat-card">
+          <span>Yearly spending</span>
+          <strong id="yearlyTotal">$0.00</strong>
+          <small>Based on your current subscriptions</small>
+        </article>
+        <article class="stat-card">
+          <span>Active subscriptions</span>
+          <strong id="subscriptionCount">0</strong>
+          <small>Currently being tracked</small>
+        </article>
+        <article class="stat-card warning-card">
+          <span>Potential savings</span>
+          <strong id="savingsTotal">$0.00</strong>
+          <small>From subscriptions you rarely use</small>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Your subscriptions</h2>
+              <p>Track recurring services and spot waste.</p>
+            </div>
+            <select id="sortSelect" class="select">
+              <option value="next">Next payment</option>
+              <option value="price">Highest price</option>
+              <option value="name">Name</option>
+              <option value="usage">Least recently used</option>
+            </select>
+            <div class="tag-menu-wrap">
+              <button id="tagFilterBtn" class="select tag-filter-btn" type="button" aria-expanded="false">
+                <span id="activeTagLabel">All tags</span><span>⌄</span>
+              </button>
+              <div id="tagFilterMenu" class="tag-menu hidden">
+                <div id="tagFilterOptions" class="tag-options"></div>
+                <button id="showTagCreatorBtn" class="add-tag-btn" type="button">＋ Add tag</button>
+                <form id="tagCreator" class="tag-creator hidden">
+                  <input id="newTagName" maxlength="24" required placeholder="Tag name" />
+                  <input id="newTagColor" type="color" value="#4f46e5" aria-label="Tag color" />
+                  <button class="primary-btn" type="submit">Create</button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <div id="subscriptionList" class="subscription-list"></div>
+          <div id="emptyState" class="empty-state hidden">
+            <div class="empty-icon">✓</div>
+            <h3>No subscriptions yet</h3>
+            <p>Add Netflix, Spotify, ChatGPT, iCloud or any other recurring service.</p>
+            <button id="emptyAddBtn" class="primary-btn">Add your first subscription</button>
+          </div>
+        </div>
+
+        <aside class="panel insight-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Smart insights</h2>
+              <p>Simple checks based on your data.</p>
+            </div>
+          </div>
+          <div id="insights"></div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle">Add subscription</h2>
+          <p>Everything is stored locally in your browser.</p>
+        </div>
+        <button id="closeModal" class="icon-btn" aria-label="Close">×</button>
+      </div>
+
+      <form id="subscriptionForm">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <label>
+            Service name
+            <input id="name" required maxlength="40" placeholder="e.g. Netflix" />
+          </label>
+          <label>
+            Icon / emoji
+            <input id="icon" maxlength="3" placeholder="🎬" />
+          </label>
+          <label>
+            Price
+            <div class="price-input">
+              <span>$</span>
+              <input id="price" type="number" min="0" step="0.01" required placeholder="22.99" />
+            </div>
+          </label>
+          <label>
+            Billing cycle
+            <select id="cycle">
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="weekly">Weekly</option>
+              <option value="custom">Custom weekly interval</option>
+            </select>
+          </label>
+          <label id="customIntervalField" class="hidden">
+            Repeat every
+            <div class="interval-input">
+              <input id="intervalWeeks" type="number" min="1" step="1" value="2" inputmode="numeric" />
+              <span>weeks</span>
+            </div>
+          </label>
+          <div class="tag-field">
+            Tags
+            <button id="tagPickerBtn" class="tag-picker-btn" type="button">Choose tags</button>
+            <div id="selectedTags" class="selected-tags"></div>
+            <div id="tagPickerMenu" class="tag-picker-menu hidden"></div>
+          </div>
+          <label>
+            Next payment
+            <input id="nextPayment" type="date" required />
+          </label>
+          <label>
+            Last used
+            <input id="lastUsed" type="date" required />
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="cancelBtn" class="secondary-btn">Cancel</button>
+          <button type="submit" class="primary-btn">Save subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
