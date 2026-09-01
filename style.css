@@ -42,6 +42,7 @@ h1 { margin:0; font-size:clamp(32px,5vw,48px); letter-spacing:-.04em; }
 
 .content-grid { display:grid; grid-template-columns:minmax(0, 1.75fr) minmax(300px, .75fr); gap:20px; align-items:start; }
 .panel { background:var(--panel); border:1px solid var(--border); border-radius:18px; box-shadow:0 5px 20px rgba(20,30,50,.035); overflow:hidden; }
+.content-grid > .panel { overflow:visible; }
 .panel-heading { padding:22px 22px 18px; display:flex; align-items:center; justify-content:space-between; gap:15px; border-bottom:1px solid var(--border); }
 .panel-heading .select:first-of-type { margin-left:auto; }
 .panel-heading h2 { margin:0; font-size:18px; }
@@ -51,9 +52,13 @@ h1 { margin:0; font-size:clamp(32px,5vw,48px); letter-spacing:-.04em; }
 .tag-filter-btn { min-width:128px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .tag-menu { position:absolute; z-index:10; right:0; top:calc(100% + 8px); width:240px; padding:8px; background:#fff; border:1px solid var(--border); border-radius:12px; box-shadow:0 14px 30px rgba(20,30,50,.14); }
 .tag-options { max-height:180px; overflow:auto; }
+.tag-menu-row { display:flex; align-items:center; gap:3px; }
+.tag-menu-row .tag-menu-option { flex:1; }
 .tag-menu-option, .tag-picker-option { width:100%; border:0; border-radius:8px; padding:9px; display:flex; align-items:center; gap:9px; background:transparent; color:#344054; text-align:left; font-size:13px; }
 .tag-menu-option:hover, .tag-menu-option.selected, .tag-picker-option:hover, .tag-picker-option.selected { background:#f1f3ff; color:var(--primary-dark); }
 .tag-menu-option i, .tag-picker-option i, .tag i { flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:var(--tag-color); }
+.tag-delete-btn { flex:0 0 auto; width:28px; height:28px; border:0; border-radius:7px; background:transparent; color:#98a2b3; font-size:20px; line-height:1; }
+.tag-delete-btn:hover { background:#fef2f2; color:var(--danger); }
 .add-tag-btn { width:100%; margin-top:7px; padding:9px; border:1px dashed #b9c1d0; border-radius:8px; background:#fff; color:var(--primary); font-weight:700; font-size:12px; }
 .tag-creator { display:grid; grid-template-columns:1fr 36px auto; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid var(--border); }
 .tag-creator input { min-width:0; padding:8px; font-size:12px; }

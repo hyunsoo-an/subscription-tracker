@@ -132,11 +132,15 @@ function renderTagFilter() {
   const tags = allTags();
   if (activeTag !== "all" && !tags.includes(activeTag)) activeTag = "all";
   $("activeTagLabel").textContent = activeTag === "all" ? "All tags" : activeTag;
-  $("tagFilterOptions").innerHTML = ["all", ...tags].map(tag => {
-    const label = tag === "all" ? "All tags" : tag;
-    const color = tag === "all" ? "#718096" : tagDefinition(tag).color;
-    return `<button class="tag-menu-option ${tag === activeTag ? "selected" : ""}" type="button" data-tag="${escapeHTML(tag)}"><i style="--tag-color:${escapeHTML(color)}"></i>${escapeHTML(label)}</button>`;
+  const allOption = `<button class="tag-menu-option ${activeTag === "all" ? "selected" : ""}" type="button" data-select-tag="all"><i style="--tag-color:#718096"></i>All tags</button>`;
+  const tagOptions = tags.map(tag => {
+    const color = tagDefinition(tag).color;
+    return `<div class="tag-menu-row">
+      <button class="tag-menu-option ${tag === activeTag ? "selected" : ""}" type="button" data-select-tag="${escapeHTML(tag)}"><i style="--tag-color:${escapeHTML(color)}"></i>${escapeHTML(tag)}</button>
+      <button class="tag-delete-btn" type="button" data-delete-tag="${escapeHTML(tag)}" aria-label="Delete ${escapeHTML(tag)}" title="Delete tag">×</button>
+    </div>`;
   }).join("");
+  $("tagFilterOptions").innerHTML = allOption + tagOptions;
 }
 function filteredSubscriptions() {
   return activeTag === "all" ? subscriptions : subscriptions.filter(s => (s.tags || []).includes(activeTag));
@@ -280,6 +284,20 @@ function createTag(name, color) {
   saveTagDefinitions();
   return true;
 }
+function deleteTag(name) {
+  if (!confirm(`Delete the "${name}" tag from all subscriptions?`)) return;
+  tagDefinitions = tagDefinitions.filter(tag => tag.name !== name);
+  subscriptions = subscriptions.map(subscription => ({
+    ...subscription,
+    tags: (subscription.tags || []).filter(tag => tag !== name)
+  }));
+  if (activeTag === name) activeTag = "all";
+  saveTagDefinitions();
+  saveData();
+  render();
+  renderTagPicker();
+  toast("Tag deleted");
+}
 
 $("subscriptionForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -319,9 +337,14 @@ $("tagFilterBtn").addEventListener("click", () => {
   $("tagFilterBtn").setAttribute("aria-expanded", String(!menu.classList.contains("hidden")));
 });
 $("tagFilterOptions").addEventListener("click", event => {
-  const button = event.target.closest("[data-tag]");
+  const deleteButton = event.target.closest("[data-delete-tag]");
+  if (deleteButton) {
+    deleteTag(deleteButton.dataset.deleteTag);
+    return;
+  }
+  const button = event.target.closest("[data-select-tag]");
   if (!button) return;
-  activeTag = button.dataset.tag;
+  activeTag = button.dataset.selectTag;
   $("tagFilterMenu").classList.add("hidden");
   $("tagFilterBtn").setAttribute("aria-expanded", "false");
   render();
