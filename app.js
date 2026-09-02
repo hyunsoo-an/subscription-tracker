@@ -223,8 +223,8 @@ function openModal(item=null) {
   selectedTagNames = [...(item?.tags || [])];
   renderTagPicker();
   toggleCustomInterval();
-  $("nextPayment").value = item?.nextPayment || addDays(30);
-  $("lastUsed").value = item?.lastUsed || localDateString(new Date());
+  $("nextPayment").value = item?.nextPayment || "";
+  $("lastUsed").value = item?.lastUsed || "";
   $("modal").classList.remove("hidden");
   $("modal").setAttribute("aria-hidden","false");
   setTimeout(()=>$("name").focus(),50);
