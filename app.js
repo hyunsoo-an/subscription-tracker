@@ -14,6 +14,7 @@ let editingId = null;
 let activeTag = "all";
 let selectedTagNames = [];
 let tagDefinitions = loadTagDefinitions();
+let editingTagName = null;
 
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("en-NZ", { style:"currency", currency:"NZD" }).format(n);
@@ -137,6 +138,7 @@ function renderTagFilter() {
     const color = tagDefinition(tag).color;
     return `<div class="tag-menu-row">
       <button class="tag-menu-option ${tag === activeTag ? "selected" : ""}" type="button" data-select-tag="${escapeHTML(tag)}"><i style="--tag-color:${escapeHTML(color)}"></i>${escapeHTML(tag)}</button>
+      <button class="tag-edit-btn" type="button" data-edit-tag="${escapeHTML(tag)}" aria-label="Edit ${escapeHTML(tag)}" title="Edit tag">✎</button>
       <button class="tag-delete-btn" type="button" data-delete-tag="${escapeHTML(tag)}" aria-label="Delete ${escapeHTML(tag)}" title="Delete tag">×</button>
     </div>`;
   }).join("");
@@ -264,13 +266,20 @@ function renderTagPicker() {
   $("selectedTags").innerHTML = selectedTagNames.length
     ? selectedTagNames.map(name => tagHTML(name, "tag selected-tag")).join("")
     : `<span class="field-hint">No tags selected</span>`;
-  $("tagPickerBtn").textContent = tags.length ? "Choose tags" : "Create a tag from the tag menu first";
-  $("tagPickerBtn").disabled = !tags.length;
-  $("tagPickerMenu").innerHTML = tags.map(name => {
+  $("tagPickerBtn").textContent = "Choose or create tags";
+  $("tagPickerBtn").disabled = false;
+  const tagOptions = tags.map(name => {
     const isSelected = selectedTagNames.includes(name);
     const tag = tagDefinition(name);
     return `<button class="tag-picker-option ${isSelected ? "selected" : ""}" type="button" data-tag="${escapeHTML(name)}"><i style="--tag-color:${escapeHTML(tag.color)}"></i>${escapeHTML(name)}<span>${isSelected ? "✓" : ""}</span></button>`;
-  }).join("") || `<p class="field-hint">Create your first tag from the All tags menu.</p>`;
+  }).join("");
+  $("tagPickerMenu").innerHTML = `${tagOptions}
+    <button class="add-tag-btn picker-create-btn" type="button" data-show-picker-creator>＋ Create tag</button>
+    <div id="tagPickerCreator" class="tag-creator hidden">
+      <input id="newPickerTagName" maxlength="24" required placeholder="Tag name" />
+      <input id="newPickerTagColor" type="color" value="#4f46e5" aria-label="Tag color" />
+      <button class="primary-btn" type="button" data-create-picker-tag>Create</button>
+    </div>`;
 }
 function createTag(name, color) {
   const normalizedName = name.trim();
@@ -282,6 +291,42 @@ function createTag(name, color) {
   }
   tagDefinitions.push({ name: normalizedName, color });
   saveTagDefinitions();
+  return true;
+}
+function editTag(name) {
+  const tag = tagDefinition(name);
+  editingTagName = name;
+  $("newTagName").value = tag.name;
+  $("newTagColor").value = tag.color;
+  $("showTagCreatorBtn").textContent = "Cancel edit";
+  $("tagCreator").classList.remove("hidden");
+  $("newTagName").focus();
+}
+function resetTagCreator() {
+  editingTagName = null;
+  $("newTagName").value = "";
+  $("newTagColor").value = DEFAULT_TAG_COLOR;
+  $("showTagCreatorBtn").textContent = "＋ Add tag";
+  $("tagCreator").classList.add("hidden");
+}
+function updateTag(oldName, newName, color) {
+  const normalizedName = newName.trim();
+  if (!normalizedName) return false;
+  if (normalizedName.toLocaleLowerCase() !== oldName.toLocaleLowerCase() &&
+      allTags().some(tag => tag.toLocaleLowerCase() === normalizedName.toLocaleLowerCase())) {
+    toast("That tag already exists");
+    return false;
+  }
+  const definition = tagDefinitions.find(tag => tag.name === oldName);
+  if (definition) Object.assign(definition, { name: normalizedName, color });
+  else tagDefinitions.push({ name: normalizedName, color });
+  subscriptions = subscriptions.map(subscription => ({
+    ...subscription,
+    tags: (subscription.tags || []).map(tag => tag === oldName ? normalizedName : tag)
+  }));
+  if (activeTag === oldName) activeTag = normalizedName;
+  saveTagDefinitions();
+  saveData();
   return true;
 }
 function deleteTag(name) {
@@ -337,6 +382,11 @@ $("tagFilterBtn").addEventListener("click", () => {
   $("tagFilterBtn").setAttribute("aria-expanded", String(!menu.classList.contains("hidden")));
 });
 $("tagFilterOptions").addEventListener("click", event => {
+  const editButton = event.target.closest("[data-edit-tag]");
+  if (editButton) {
+    editTag(editButton.dataset.editTag);
+    return;
+  }
   const deleteButton = event.target.closest("[data-delete-tag]");
   if (deleteButton) {
     deleteTag(deleteButton.dataset.deleteTag);
@@ -350,20 +400,43 @@ $("tagFilterOptions").addEventListener("click", event => {
   render();
 });
 $("showTagCreatorBtn").addEventListener("click", () => {
+  if (editingTagName) {
+    resetTagCreator();
+    return;
+  }
   $("tagCreator").classList.toggle("hidden");
   $("newTagName").focus();
 });
 $("tagCreator").addEventListener("submit", event => {
   event.preventDefault();
-  if (!createTag($("newTagName").value, $("newTagColor").value)) return;
-  $("newTagName").value = "";
-  $("tagCreator").classList.add("hidden");
+  const saved = editingTagName
+    ? updateTag(editingTagName, $("newTagName").value, $("newTagColor").value)
+    : createTag($("newTagName").value, $("newTagColor").value);
+  if (!saved) return;
+  const message = editingTagName ? "Tag updated" : "Tag created";
+  resetTagCreator();
   render();
   renderTagPicker();
-  toast("Tag created");
+  toast(message);
 });
 $("tagPickerBtn").addEventListener("click", () => $("tagPickerMenu").classList.toggle("hidden"));
 $("tagPickerMenu").addEventListener("click", event => {
+  const createButton = event.target.closest("[data-show-picker-creator]");
+  if (createButton) {
+    $("tagPickerCreator").classList.toggle("hidden");
+    $("newPickerTagName").focus();
+    return;
+  }
+  const createTagButton = event.target.closest("[data-create-picker-tag]");
+  if (createTagButton) {
+    const name = $("newPickerTagName").value;
+    if (!createTag(name, $("newPickerTagColor").value)) return;
+    selectedTagNames = [...selectedTagNames, name.trim()];
+    render();
+    renderTagPicker();
+    toast("Tag created and selected");
+    return;
+  }
   const button = event.target.closest("[data-tag]");
   if (!button) return;
   const tag = button.dataset.tag;
